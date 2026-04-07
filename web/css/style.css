@@ -1,0 +1,542 @@
+/* ============================================================
+   Mobile Mouse — style.css
+   Mobile-first dark theme. Target: Chrome/Safari/Firefox on iOS & Android.
+   ============================================================ */
+
+/* ---------- Reset & base ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;       /* prevent 300ms tap delay */
+}
+
+:root {
+  /* Palette */
+  --bg-base:       #111214;
+  --bg-surface:    #1c1e22;
+  --bg-elevated:   #25282e;
+  --bg-input:      #2a2d34;
+  --border:        #33373f;
+  --accent:        #4d8ef7;
+  --accent-dim:    #3570d4;
+  --accent-glow:   rgba(77, 142, 247, 0.18);
+  --text-primary:  #e8eaf0;
+  --text-secondary:#8b90a0;
+  --text-muted:    #55596a;
+  --ok:            #34c97a;
+  --warn:          #f7954d;
+  --danger:        #e85d5d;
+
+  /* Sizes */
+  --status-h:      36px;
+  --tab-h:         48px;
+  --click-bar-h:   68px;
+  --radius-sm:     6px;
+  --radius-md:     10px;
+  --radius-lg:     16px;
+
+  /* Safe areas (notch / home bar) */
+  --sat: env(safe-area-inset-top,    0px);
+  --sar: env(safe-area-inset-right,  0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left,   0px);
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+/* ============================================================
+   STATUS BAR
+   ============================================================ */
+.status-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--status-h) + var(--sat));
+  padding-top: var(--sat);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: calc(var(--sal) + 12px);
+  padding-right: calc(var(--sar) + 12px);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  z-index: 100;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.status-connected    { background: rgba(52, 201, 122, 0.15); border-bottom: 1px solid rgba(52, 201, 122, 0.35); }
+.status-disconnected { background: rgba(232,  93,  93, 0.15); border-bottom: 1px solid rgba(232, 93, 93, 0.35); }
+.status-reconnecting { background: rgba(247, 149,  77, 0.15); border-bottom: 1px solid rgba(247,149, 77, 0.35); }
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.status-connected    .status-dot { background: var(--ok);   }
+.status-disconnected .status-dot { background: var(--danger); animation: pulse-danger 1.5s ease-in-out infinite; }
+.status-reconnecting .status-dot { background: var(--warn);  animation: pulse-warn 1s ease-in-out infinite; }
+
+@keyframes pulse-danger {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+@keyframes pulse-warn {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+#status-text { flex: 1; color: var(--text-primary); }
+.status-server {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: right;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast {
+  position: fixed;
+  bottom: calc(var(--sab) + var(--click-bar-h) + 16px);
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 200;
+  max-width: calc(100vw - 48px);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.toast-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+   TAB NAVIGATION
+   ============================================================ */
+.tab-nav {
+  position: fixed;
+  top: calc(var(--status-h) + var(--sat));
+  left: 0;
+  right: 0;
+  height: var(--tab-h);
+  display: flex;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 90;
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+}
+
+.tab-btn {
+  flex: 1;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: color 0.15s, background 0.15s;
+  position: relative;
+}
+.tab-btn::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 15%;
+  right: 15%;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.tab-btn.tab-active {
+  color: var(--accent);
+}
+.tab-btn.tab-active::after {
+  opacity: 1;
+}
+.tab-btn:active {
+  background: var(--bg-elevated);
+}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.panel {
+  position: fixed;
+  top: calc(var(--status-h) + var(--sat) + var(--tab-h));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  flex-direction: column;
+}
+.panel-active {
+  display: flex;
+}
+
+/* ============================================================
+   TRACKPAD PANEL
+   ============================================================ */
+.trackpad {
+  flex: 1;
+  background: var(--bg-surface);
+  position: relative;
+  overflow: hidden;
+  touch-action: none;     /* let JS own all touch events */
+  cursor: crosshair;
+}
+
+.trackpad-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+  text-align: center;
+  letter-spacing: 0.03em;
+  transition: opacity 0.5s;
+}
+.trackpad.tracking .trackpad-hint {
+  opacity: 0;
+}
+
+/* ripple visual feedback on tap */
+.trackpad-ripple {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple-out 0.4s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple-out {
+  to { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+}
+
+/* Click bar */
+.click-bar {
+  display: flex;
+  height: calc(var(--click-bar-h) + var(--sab));
+  padding-bottom: var(--sab);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+  gap: 1px;
+}
+
+.click-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  transition: background 0.1s, color 0.1s;
+  border-radius: 0;
+  min-height: 44px;
+}
+.click-btn:active,
+.click-btn.btn-pressed {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.click-left  { border-right: 1px solid var(--border); }
+.click-right { border-left:  1px solid var(--border); }
+
+/* ============================================================
+   KEYBOARD PANEL
+   ============================================================ */
+#panel-keyboard {
+  background: var(--bg-base);
+  overflow: hidden;
+}
+
+.shortcut-row {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-left: calc(var(--sal) + 12px);
+  padding-right: calc(var(--sar) + 12px);
+}
+.shortcut-row::-webkit-scrollbar { display: none; }
+
+.shortcut-btn {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-height: 36px;
+  transition: background 0.1s, color 0.1s;
+}
+.shortcut-btn:active {
+  background: var(--accent-dim);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* Physical keyboard capture */
+.physical-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  top: -9999px;
+  left: -9999px;
+  pointer-events: none;
+}
+
+/* Virtual keyboard layout */
+.virtual-keyboard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 4px;
+  padding-left: calc(var(--sal) + 4px);
+  padding-right: calc(var(--sar) + 4px);
+  padding-bottom: calc(var(--sab) + 8px);
+  overflow: hidden;
+}
+
+.key-row {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+/* Base key */
+.key {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: background 0.08s, color 0.08s, border-color 0.08s;
+  padding: 0 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.key:active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Wide keys */
+.key-wide   { flex: 1.6; font-size: 12px; }
+
+/* Modifier toggleable keys */
+.key-modifier {
+  flex: 1.4;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+}
+.key-modifier.mod-active {
+  background: var(--accent);
+  border-color: var(--accent-dim);
+  color: #fff;
+}
+
+/* Navigation arrow keys */
+.key-nav {
+  flex: 0.8;
+  font-size: 12px;
+}
+
+/* Space key */
+.key-space { flex: 3; }
+
+/* Special Escape / Delete display */
+.key-mod {
+  flex: 1.2;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Bottom row tweak */
+.key-row-bottom { flex-wrap: nowrap; }
+
+/* ============================================================
+   MEDIA PANEL
+   ============================================================ */
+#panel-media {
+  background: var(--bg-base);
+  justify-content: center;
+  align-items: center;
+  padding-bottom: var(--sab);
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+}
+
+.media-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.media-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.media-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  transition: background 0.1s, border-color 0.1s, transform 0.08s;
+  touch-action: manipulation;
+}
+.media-btn:active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  transform: scale(0.94);
+}
+
+.media-icon { line-height: 1; }
+.media-label { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+
+.media-btn-sm {
+  width: 80px;
+  height: 80px;
+  font-size: 26px;
+}
+.media-btn-md {
+  width: 88px;
+  height: 88px;
+  font-size: 30px;
+}
+.media-btn-lg {
+  width: 112px;
+  height: 112px;
+  font-size: 42px;
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+.media-btn-lg:active {
+  transform: scale(0.92);
+}
+
+/* ============================================================
+   RESPONSIVE TWEAKS
+   ============================================================ */
+
+/* Small phones: tighten vertical spacing */
+@media (max-height: 640px) {
+  :root {
+    --status-h: 30px;
+    --tab-h: 40px;
+    --click-bar-h: 56px;
+  }
+  .key { height: 36px; font-size: 12px; }
+  .virtual-keyboard { gap: 3px; padding: 5px 4px; }
+  .media-btn-lg { width: 90px; height: 90px; font-size: 34px; }
+  .media-btn-md { width: 70px; height: 70px; font-size: 24px; }
+  .media-btn-sm { width: 62px; height: 62px; font-size: 20px; }
+}
+
+/* Landscape orientation — reduce vertical space, make keyboard fit */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --status-h: 24px;
+    --tab-h: 36px;
+    --click-bar-h: 52px;
+  }
+  .key { height: 32px; font-size: 11px; }
+  .virtual-keyboard { gap: 3px; padding: 4px 2px; }
+  .trackpad-hint { font-size: 11px; }
+}
+
+/* Wider screens: cap maximum width for readability */
+@media (min-width: 600px) {
+  .click-bar, .tab-nav, .status-bar,
+  .panel, .virtual-keyboard {
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .panel { left: 50%; right: auto; transform: translateX(-50%); width: 600px; }
+  .tab-nav { left: 50%; right: auto; transform: translateX(-50%); width: 600px; }
+  .status-bar { left: 50%; right: auto; transform: translateX(-50%); width: 600px; }
+  .toast { max-width: 520px; }
+}

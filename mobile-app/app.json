@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Mobile Mouse",
+    "slug": "mobile-mouse",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": false,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#111214"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.marshalcurrier.mobilemouse",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Mobile Mouse uses local network access to discover and connect to desktop servers.",
+        "NSBonjourServices": ["_mobilemouse._tcp."]
+      }
+    },
+    "android": {
+      "package": "com.marshalcurrier.mobilemouse",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#111214"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

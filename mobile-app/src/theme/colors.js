@@ -1,0 +1,16 @@
+export default {
+  bgBase: '#111214',
+  bgSurface: '#1c1e22',
+  bgElevated: '#25282e',
+  bgInput: '#2a2d34',
+  border: '#33373f',
+  accent: '#4d8ef7',
+  accentDim: '#3570d4',
+  accentGlow: 'rgba(77, 142, 247, 0.18)',
+  textPrimary: '#e8eaf0',
+  textSecondary: '#8b90a0',
+  textMuted: '#55596a',
+  ok: '#34c97a',
+  warn: '#f7954d',
+  danger: '#e85d5d',
+};

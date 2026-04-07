@@ -1,0 +1,5 @@
+mobile-mouse.exe
+mobile-mouse
+*.exe
+dist/
+*.apk

@@ -1,0 +1,103 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/marshalcurrier/mobile-mouse/site
+
+jobs:
+  build-and-deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get version
+        id: version
+        run: |
+          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
+          MAJOR=$(echo $LATEST_TAG | cut -d. -f1)
+          MINOR=$(echo $LATEST_TAG | cut -d. -f2)
+          PATCH=$(echo $LATEST_TAG | cut -d. -f3)
+          NEW_PATCH=$((PATCH + 1))
+          NEW_TAG="${MAJOR}.${MINOR}.${NEW_PATCH}"
+          echo "tag=${NEW_TAG}" >> $GITHUB_OUTPUT
+          echo "Version: ${NEW_TAG}"
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Build Windows binary
+        run: |
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/mobile-mouse-windows-amd64.exe .
+
+      - name: Check for APK in dist
+        run: |
+          if [ ! -f dist/*.apk ]; then
+            echo "WARNING: No APK found in dist/. Upload one via GitHub Releases or commit to dist/."
+          fi
+
+      - name: Tag version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag ${{ steps.version.outputs.tag }}
+          git push origin ${{ steps.version.outputs.tag }}
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push site image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.site
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Update k8s-manifests
+        env:
+          DEPLOY_KEY: ${{ secrets.K8S_MANIFESTS_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/k8s_deploy_key
+          chmod 600 ~/.ssh/k8s_deploy_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+          git clone git@github.com:MarshalCurrier/k8s-manifests.git /tmp/k8s-manifests
+          cd /tmp/k8s-manifests
+
+          IMAGE_TAG="${{ steps.version.outputs.tag }}"
+          sed -i "s|image: ${IMAGE_NAME}:.*|image: ${IMAGE_NAME}:${IMAGE_TAG}|g" mobile-mouse/deployment.yaml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add mobile-mouse/deployment.yaml
+          if git diff --cached --quiet; then
+            echo "No changes to commit (manifests already up to date)"
+          else
+            git commit -m "chore(mobile-mouse): update image to ${IMAGE_TAG}"
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/k8s_deploy_key" git push
+          fi

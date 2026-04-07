@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Mouse - Remote Control Your Computer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #111214;
+      --surface: #1c1e22;
+      --elevated: #25282e;
+      --border: #33373f;
+      --accent: #4d8ef7;
+      --accent-dim: #3570d4;
+      --text: #e8eaf0;
+      --text-secondary: #8b90a0;
+      --text-muted: #55596a;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      max-width: 720px;
+      width: 100%;
+      padding: 40px 24px;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .hero-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 36px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+    .tagline {
+      font-size: 18px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .downloads {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+    @media (max-width: 520px) {
+      .downloads { grid-template-columns: 1fr; }
+    }
+    .download-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.2s, background 0.2s, transform 0.1s;
+    }
+    .download-card:hover {
+      border-color: var(--accent);
+      background: var(--elevated);
+      transform: translateY(-2px);
+    }
+    .download-card:active { transform: translateY(0); }
+    .card-icon { font-size: 40px; margin-bottom: 12px; }
+    .card-platform {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .card-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+    .card-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .download-card:hover .card-btn { background: var(--accent-dim); }
+    .features {
+      margin-bottom: 48px;
+    }
+    .features h2 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .feature-grid { grid-template-columns: 1fr; }
+    }
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .feature-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .feature-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .setup {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      margin-bottom: 48px;
+    }
+    .setup h2 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .setup ol {
+      padding-left: 20px;
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    .setup li { margin-bottom: 4px; }
+    .setup strong { color: var(--text); }
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div class="hero-icon">&#x1F5B1;</div>
+      <h1>Mobile Mouse</h1>
+      <p class="tagline">Turn your phone into a wireless trackpad, keyboard, media remote, and gamepad for your computer.</p>
+    </div>
+
+    <div class="downloads" id="downloads">
+      <a href="/downloads/mobile-mouse-v0.1.0.apk" class="download-card">
+        <div class="card-icon">&#x1F4F1;</div>
+        <div class="card-platform">Android App</div>
+        <div class="card-label">Auto-discovers your computer on WiFi</div>
+        <div class="card-btn">Download APK</div>
+      </a>
+      <a href="/downloads/mobile-mouse-windows-amd64.exe" class="download-card">
+        <div class="card-icon">&#x1F4BB;</div>
+        <div class="card-platform">Windows Server</div>
+        <div class="card-label">Single binary, no install needed</div>
+        <div class="card-btn">Download EXE</div>
+      </a>
+    </div>
+
+    <div class="features">
+      <h2>Features</h2>
+      <div class="feature-grid">
+        <div class="feature">
+          <div class="feature-title">Trackpad</div>
+          <div class="feature-desc">Move, click, scroll, drag. Gesture support for pinch-to-zoom and 3-finger swipe.</div>
+        </div>
+        <div class="feature">
+          <div class="feature-title">Keyboard</div>
+          <div class="feature-desc">Full virtual keyboard with modifier keys, shortcuts, and arrow keys.</div>
+        </div>
+        <div class="feature">
+          <div class="feature-title">Media Remote</div>
+          <div class="feature-desc">Play/pause, next/prev track, volume, shuffle, and repeat controls.</div>
+        </div>
+        <div class="feature">
+          <div class="feature-title">Gamepad</div>
+          <div class="feature-desc">Virtual D-pad and ABXY buttons for casual PC gaming.</div>
+        </div>
+        <div class="feature">
+          <div class="feature-title">Presentation Mode</div>
+          <div class="feature-desc">Slide controls, black/white screen, laser pointer, built-in timer.</div>
+        </div>
+        <div class="feature">
+          <div class="feature-title">Power Controls</div>
+          <div class="feature-desc">Lock, sleep, restart, or shut down your computer remotely.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup">
+      <h2>Quick Start</h2>
+      <ol>
+        <li>Download and run the <strong>Windows Server</strong> on your computer</li>
+        <li>Install the <strong>Android App</strong> on your phone</li>
+        <li>Make sure both are on the <strong>same WiFi network</strong></li>
+        <li>Open the app &mdash; it will <strong>auto-discover</strong> your computer</li>
+        <li>Tap to connect and start controlling</li>
+      </ol>
+    </div>
+  </div>
+
+  <footer>
+    <a href="https://github.com/MarshalCurrier/mobile-mouse">GitHub</a>
+  </footer>
+</body>
+</html>

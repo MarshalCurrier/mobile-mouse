@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#111214">
+  <title>Mobile Mouse</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Connection status bar -->
+  <div id="status-bar" class="status-bar status-disconnected">
+    <span id="status-dot" class="status-dot"></span>
+    <span id="status-text">Connecting…</span>
+    <span id="status-server" class="status-server"></span>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <!-- Tab navigation -->
+  <nav class="tab-nav" role="tablist">
+    <button class="tab-btn tab-active" data-tab="trackpad" role="tab" aria-selected="true">Trackpad</button>
+    <button class="tab-btn" data-tab="keyboard" role="tab" aria-selected="false">Keyboard</button>
+    <button class="tab-btn" data-tab="media" role="tab" aria-selected="false">Media</button>
+  </nav>
+
+  <!-- Panel: Trackpad -->
+  <div id="panel-trackpad" class="panel panel-active" role="tabpanel">
+    <div id="trackpad" class="trackpad" aria-label="Trackpad — drag to move cursor">
+      <div class="trackpad-hint">Drag to move · Tap to click · Two-finger scroll</div>
+    </div>
+    <div class="click-bar">
+      <button class="click-btn click-left" id="btn-left" aria-label="Left click">Left</button>
+      <button class="click-btn click-middle" id="btn-middle" aria-label="Middle click">Mid</button>
+      <button class="click-btn click-right" id="btn-right" aria-label="Right click">Right</button>
+    </div>
+  </div>
+
+  <!-- Panel: Keyboard -->
+  <div id="panel-keyboard" class="panel" role="tabpanel" aria-hidden="true">
+    <!-- Shortcuts row -->
+    <div class="shortcut-row">
+      <button class="shortcut-btn" data-combo="a" data-mods="ctrl" aria-label="Select All">All</button>
+      <button class="shortcut-btn" data-combo="c" data-mods="ctrl" aria-label="Copy">Copy</button>
+      <button class="shortcut-btn" data-combo="x" data-mods="ctrl" aria-label="Cut">Cut</button>
+      <button class="shortcut-btn" data-combo="v" data-mods="ctrl" aria-label="Paste">Paste</button>
+      <button class="shortcut-btn" data-combo="z" data-mods="ctrl" aria-label="Undo">Undo</button>
+      <button class="shortcut-btn" data-combo="z" data-mods="ctrl,shift" aria-label="Redo">Redo</button>
+    </div>
+
+    <!-- Hidden physical keyboard capture input -->
+    <input id="physical-input" class="physical-input" type="text" autocomplete="off"
+           autocorrect="off" autocapitalize="off" spellcheck="false"
+           aria-label="Physical keyboard input — type here">
+
+    <!-- Virtual keyboard -->
+    <div id="virtual-keyboard" class="virtual-keyboard">
+      <!-- Row: number row -->
+      <div class="key-row">
+        <button class="key" data-key="`">`</button>
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key" data-key="0">0</button>
+        <button class="key" data-key="-">-</button>
+        <button class="key" data-key="=">=</button>
+        <button class="key key-wide" data-key="Backspace">⌫</button>
+      </div>
+      <!-- Row: QWERTY -->
+      <div class="key-row">
+        <button class="key key-wide" data-key="Tab">Tab</button>
+        <button class="key" data-key="q">Q</button>
+        <button class="key" data-key="w">W</button>
+        <button class="key" data-key="e">E</button>
+        <button class="key" data-key="r">R</button>
+        <button class="key" data-key="t">T</button>
+        <button class="key" data-key="y">Y</button>
+        <button class="key" data-key="u">U</button>
+        <button class="key" data-key="i">I</button>
+        <button class="key" data-key="o">O</button>
+        <button class="key" data-key="p">P</button>
+        <button class="key" data-key="[">[</button>
+        <button class="key" data-key="]">]</button>
+        <button class="key" data-key="\">\</button>
+      </div>
+      <!-- Row: ASDF -->
+      <div class="key-row">
+        <button class="key key-mod" data-mod="Escape">Esc</button>
+        <button class="key" data-key="a">A</button>
+        <button class="key" data-key="s">S</button>
+        <button class="key" data-key="d">D</button>
+        <button class="key" data-key="f">F</button>
+        <button class="key" data-key="g">G</button>
+        <button class="key" data-key="h">H</button>
+        <button class="key" data-key="j">J</button>
+        <button class="key" data-key="k">K</button>
+        <button class="key" data-key="l">L</button>
+        <button class="key" data-key=";">;</button>
+        <button class="key" data-key="'">'</button>
+        <button class="key key-wide" data-key="Enter">↩</button>
+      </div>
+      <!-- Row: ZXCV -->
+      <div class="key-row">
+        <button class="key key-wide key-modifier" data-modifier="shift" id="mod-shift">⇧ Shift</button>
+        <button class="key" data-key="z">Z</button>
+        <button class="key" data-key="x">X</button>
+        <button class="key" data-key="c">C</button>
+        <button class="key" data-key="v">V</button>
+        <button class="key" data-key="b">B</button>
+        <button class="key" data-key="n">N</button>
+        <button class="key" data-key="m">M</button>
+        <button class="key" data-key=",">,</button>
+        <button class="key" data-key=".">.</button>
+        <button class="key" data-key="/">/</button>
+        <button class="key key-wide key-modifier" data-modifier="shift">⇧</button>
+      </div>
+      <!-- Row: modifiers + space -->
+      <div class="key-row key-row-bottom">
+        <button class="key key-modifier" data-modifier="ctrl" id="mod-ctrl">Ctrl</button>
+        <button class="key key-modifier" data-modifier="alt" id="mod-alt">Alt</button>
+        <button class="key key-modifier" data-modifier="meta" id="mod-meta">⌘</button>
+        <button class="key key-space" data-key=" ">Space</button>
+        <button class="key key-nav" data-key="ArrowLeft">◀</button>
+        <button class="key key-nav" data-key="ArrowUp">▲</button>
+        <button class="key key-nav" data-key="ArrowDown">▼</button>
+        <button class="key key-nav" data-key="ArrowRight">▶</button>
+        <button class="key key-mod" data-key="Delete">Del</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel: Media -->
+  <div id="panel-media" class="panel" role="tabpanel" aria-hidden="true">
+    <div class="media-controls">
+      <div class="media-row media-row-vol">
+        <button class="media-btn media-btn-sm" data-action="vol_down" aria-label="Volume Down">
+          <span class="media-icon">🔉</span>
+          <span class="media-label">Vol−</span>
+        </button>
+        <button class="media-btn media-btn-sm" data-action="mute" aria-label="Mute">
+          <span class="media-icon">🔇</span>
+          <span class="media-label">Mute</span>
+        </button>
+        <button class="media-btn media-btn-sm" data-action="vol_up" aria-label="Volume Up">
+          <span class="media-icon">🔊</span>
+          <span class="media-label">Vol+</span>
+        </button>
+      </div>
+      <div class="media-row media-row-transport">
+        <button class="media-btn media-btn-md" data-action="prev" aria-label="Previous Track">
+          <span class="media-icon">⏮</span>
+          <span class="media-label">Prev</span>
+        </button>
+        <button class="media-btn media-btn-lg" data-action="play_pause" aria-label="Play / Pause">
+          <span class="media-icon">⏯</span>
+          <span class="media-label">Play / Pause</span>
+        </button>
+        <button class="media-btn media-btn-md" data-action="next" aria-label="Next Track">
+          <span class="media-icon">⏭</span>
+          <span class="media-label">Next</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/connection.js"></script>
+  <script src="js/trackpad.js"></script>
+  <script src="js/keyboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
