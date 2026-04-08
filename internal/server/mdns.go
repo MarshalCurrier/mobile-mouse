@@ -1,27 +1,57 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"os"
 
-	"github.com/hashicorp/mdns"
+	"github.com/grandcat/zeroconf"
 )
 
-func StartMDNS(port int) (*mdns.Server, error) {
+type MDNSServer struct {
+	server *zeroconf.Server
+}
+
+func StartMDNS(port int) (*MDNSServer, error) {
 	hostname, _ := os.Hostname()
 	if hostname == "" {
 		hostname = "mobile-mouse"
 	}
 
-	service, err := mdns.NewMDNSService(hostname, "_mobilemouse._tcp", "", "", port, nil, nil)
+	server, err := zeroconf.Register(hostname, "_mobilemouse._tcp", "local.", port, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create mDNS service: %w", err)
+		return nil, fmt.Errorf("failed to register mDNS service: %w", err)
 	}
 
-	srv, err := mdns.NewServer(&mdns.Config{Zone: service})
+	return &MDNSServer{server: server}, nil
+}
+
+func (m *MDNSServer) Shutdown() {
+	if m.server != nil {
+		m.server.Shutdown()
+	}
+}
+
+// Discover searches for Mobile Mouse servers on the local network (used for testing).
+func Discover(ctx context.Context) ([]*zeroconf.ServiceEntry, error) {
+	resolver, err := zeroconf.NewResolver(nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to start mDNS server: %w", err)
+		return nil, err
 	}
 
-	return srv, nil
+	entries := make(chan *zeroconf.ServiceEntry)
+	var results []*zeroconf.ServiceEntry
+
+	go func() {
+		for entry := range entries {
+			results = append(results, entry)
+		}
+	}()
+
+	if err := resolver.Browse(ctx, "_mobilemouse._tcp", "local.", entries); err != nil {
+		return nil, err
+	}
+
+	<-ctx.Done()
+	return results, nil
 }

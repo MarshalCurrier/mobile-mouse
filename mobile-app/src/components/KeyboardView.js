@@ -1,357 +1,375 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   View,
   Text,
-  ScrollView,
+  TextInput,
   TouchableOpacity,
+  ScrollView,
   StyleSheet,
-  Pressable,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import colors from '../theme/colors';
 
-// ---------------------------------------------------------------------------
-// Key definitions
-// ---------------------------------------------------------------------------
-
 const SHORTCUTS = [
-  { label: 'All',   key: 'a', modifiers: ['ctrl'] },
-  { label: 'Copy',  key: 'c', modifiers: ['ctrl'] },
-  { label: 'Cut',   key: 'x', modifiers: ['ctrl'] },
-  { label: 'Paste', key: 'v', modifiers: ['ctrl'] },
-  { label: 'Undo',  key: 'z', modifiers: ['ctrl'] },
-  { label: 'Redo',  key: 'z', modifiers: ['ctrl', 'shift'] },
+  { label: 'All',   key: 'a', mods: ['ctrl'] },
+  { label: 'Copy',  key: 'c', mods: ['ctrl'] },
+  { label: 'Cut',   key: 'x', mods: ['ctrl'] },
+  { label: 'Paste', key: 'v', mods: ['ctrl'] },
+  { label: 'Undo',  key: 'z', mods: ['ctrl'] },
+  { label: 'Redo',  key: 'z', mods: ['ctrl', 'shift'] },
 ];
 
-// Rows: each entry is { label, key, type }
-// type: 'char' | 'modifier' | 'special'
-const ROWS = [
+const SPECIAL_ROWS = [
   [
-    { label: '`',  key: '`',         type: 'char' },
-    { label: '1',  key: '1',         type: 'char' },
-    { label: '2',  key: '2',         type: 'char' },
-    { label: '3',  key: '3',         type: 'char' },
-    { label: '4',  key: '4',         type: 'char' },
-    { label: '5',  key: '5',         type: 'char' },
-    { label: '6',  key: '6',         type: 'char' },
-    { label: '7',  key: '7',         type: 'char' },
-    { label: '8',  key: '8',         type: 'char' },
-    { label: '9',  key: '9',         type: 'char' },
-    { label: '0',  key: '0',         type: 'char' },
-    { label: '-',  key: '-',         type: 'char' },
-    { label: '=',  key: '=',         type: 'char' },
-    { label: '⌫',  key: 'backspace', type: 'special' },
+    { label: 'Esc', key: 'Escape', w: 1 },
+    { label: 'Tab', key: 'Tab', w: 1 },
+    { label: 'Del', key: 'Delete', w: 1 },
+    { label: 'Home', key: 'Home', w: 1 },
+    { label: 'End', key: 'End', w: 1 },
+    { label: 'PgUp', key: 'PageUp', w: 1 },
+    { label: 'PgDn', key: 'PageDown', w: 1 },
   ],
   [
-    { label: 'Tab', key: 'tab',      type: 'special' },
-    { label: 'Q',   key: 'q',        type: 'char' },
-    { label: 'W',   key: 'w',        type: 'char' },
-    { label: 'E',   key: 'e',        type: 'char' },
-    { label: 'R',   key: 'r',        type: 'char' },
-    { label: 'T',   key: 't',        type: 'char' },
-    { label: 'Y',   key: 'y',        type: 'char' },
-    { label: 'U',   key: 'u',        type: 'char' },
-    { label: 'I',   key: 'i',        type: 'char' },
-    { label: 'O',   key: 'o',        type: 'char' },
-    { label: 'P',   key: 'p',        type: 'char' },
-    { label: '[',   key: '[',        type: 'char' },
-    { label: ']',   key: ']',        type: 'char' },
-    { label: '\\',  key: '\\',       type: 'char' },
-  ],
-  [
-    { label: 'Esc', key: 'escape',   type: 'special' },
-    { label: 'A',   key: 'a',        type: 'char' },
-    { label: 'S',   key: 's',        type: 'char' },
-    { label: 'D',   key: 'd',        type: 'char' },
-    { label: 'F',   key: 'f',        type: 'char' },
-    { label: 'G',   key: 'g',        type: 'char' },
-    { label: 'H',   key: 'h',        type: 'char' },
-    { label: 'J',   key: 'j',        type: 'char' },
-    { label: 'K',   key: 'k',        type: 'char' },
-    { label: 'L',   key: 'l',        type: 'char' },
-    { label: ';',   key: ';',        type: 'char' },
-    { label: "'",   key: "'",        type: 'char' },
-    { label: '↩',   key: 'enter',    type: 'special' },
-  ],
-  [
-    { label: '⇧',   key: 'shift',    type: 'modifier' },
-    { label: 'Z',   key: 'z',        type: 'char' },
-    { label: 'X',   key: 'x',        type: 'char' },
-    { label: 'C',   key: 'c',        type: 'char' },
-    { label: 'V',   key: 'v',        type: 'char' },
-    { label: 'B',   key: 'b',        type: 'char' },
-    { label: 'N',   key: 'n',        type: 'char' },
-    { label: 'M',   key: 'm',        type: 'char' },
-    { label: ',',   key: ',',        type: 'char' },
-    { label: '.',   key: '.',        type: 'char' },
-    { label: '/',   key: '/',        type: 'char' },
-    { label: '⇧',   key: 'shift',    type: 'modifier' },
-  ],
-  [
-    { label: 'Ctrl', key: 'ctrl',    type: 'modifier' },
-    { label: 'Alt',  key: 'alt',     type: 'modifier' },
-    { label: '⌘',    key: 'meta',    type: 'modifier' },
-    { label: ' ',    key: 'space',   type: 'special',  flex: 4 },
-    { label: '◀',    key: 'left',    type: 'special' },
-    { label: '▲',    key: 'up',      type: 'special' },
-    { label: '▼',    key: 'down',    type: 'special' },
-    { label: '▶',    key: 'right',   type: 'special' },
-    { label: 'Del',  key: 'delete',  type: 'special' },
+    { label: 'F1', key: 'F1', w: 1 },
+    { label: 'F2', key: 'F2', w: 1 },
+    { label: 'F3', key: 'F3', w: 1 },
+    { label: 'F4', key: 'F4', w: 1 },
+    { label: 'F5', key: 'F5', w: 1 },
+    { label: 'F6', key: 'F6', w: 1 },
+    { label: 'F7', key: 'F7', w: 1 },
+    { label: 'F8', key: 'F8', w: 1 },
+    { label: 'F9', key: 'F9', w: 1 },
+    { label: 'F10', key: 'F10', w: 1 },
+    { label: 'F11', key: 'F11', w: 1 },
+    { label: 'F12', key: 'F12', w: 1 },
   ],
 ];
 
-// Shift map: unshifted → shifted character
-const SHIFT_MAP = {
-  '`': '~',  '1': '!',  '2': '@',  '3': '#',  '4': '$',
-  '5': '%',  '6': '^',  '7': '&',  '8': '*',  '9': '(',
-  '0': ')',  '-': '_',  '=': '+',  '[': '{',  ']': '}',
-  '\\': '|', ';': ':',  "'": '"',  ',': '<',  '.': '>',  '/': '?',
-};
+const MODIFIERS = ['ctrl', 'alt', 'shift', 'meta'];
+const MOD_LABELS = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', meta: '⌘' };
 
-const MODIFIER_KEYS = new Set(['shift', 'ctrl', 'alt', 'meta']);
-
-// ---------------------------------------------------------------------------
-// KeyboardView
-// ---------------------------------------------------------------------------
+const ARROWS = [
+  { label: '◀', key: 'ArrowLeft' },
+  { label: '▲', key: 'ArrowUp' },
+  { label: '▼', key: 'ArrowDown' },
+  { label: '▶', key: 'ArrowRight' },
+];
 
 export default function KeyboardView({ send }) {
-  // Active modifiers: Set of modifier key names
-  const [activeModifiers, setActiveModifiers] = useState(new Set());
-  // Keys currently pressed (for visual feedback)
-  const [pressedKeys, setPressedKeys] = useState(new Set());
+  const [activeMods, setActiveMods] = useState(new Set());
+  const [showTyping, setShowTyping] = useState(false);
+  const [inputText, setInputText] = useState('');
+  const inputRef = useRef(null);
+  const lastTextRef = useRef('');
 
-  const markPressed = useCallback((id) => {
-    setPressedKeys((prev) => new Set([...prev, id]));
-    setTimeout(() => {
-      setPressedKeys((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }, 120);
-  }, []);
+  const sendWithMods = useCallback((key) => {
+    const mods = [...activeMods];
+    send('key.combo', { key, modifiers: mods });
+    if (activeMods.size > 0) setActiveMods(new Set());
+  }, [send, activeMods]);
 
-  const clearModifiers = useCallback(() => {
-    setActiveModifiers(new Set());
-  }, []);
-
-  const toggleModifier = useCallback((modKey) => {
-    setActiveModifiers((prev) => {
+  const toggleMod = useCallback((mod) => {
+    setActiveMods(prev => {
       const next = new Set(prev);
-      if (next.has(modKey)) {
-        next.delete(modKey);
-      } else {
-        next.add(modKey);
-      }
+      if (next.has(mod)) next.delete(mod);
+      else next.add(mod);
       return next;
     });
   }, []);
 
-  const handleKeyPress = useCallback(
-    (keyDef, pressId) => {
-      markPressed(pressId);
-
-      if (keyDef.type === 'modifier') {
-        toggleModifier(keyDef.key);
-        return;
-      }
-
-      const mods = [...activeModifiers];
-
-      if (keyDef.type === 'special') {
-        send('key.combo', { key: keyDef.key, modifiers: mods });
-        clearModifiers();
-        return;
-      }
-
-      // type === 'char'
-      if (mods.length > 0) {
-        // If the only active modifier is shift and there are no others,
-        // send as key.type with shifted char instead of combo
-        const nonShiftMods = mods.filter((m) => m !== 'shift');
-        if (nonShiftMods.length === 0) {
-          // Shift only — apply shift map or uppercase
-          const shifted =
-            SHIFT_MAP[keyDef.key] || keyDef.key.toUpperCase();
-          send('key.type', { text: shifted });
-        } else {
-          // Ctrl/Alt/Meta combo — send as key.combo
-          send('key.combo', { key: keyDef.key, modifiers: mods });
+  const handleTextChange = useCallback((text) => {
+    const prev = lastTextRef.current;
+    if (text.length > prev.length) {
+      const added = text.slice(prev.length);
+      if (activeMods.size > 0) {
+        for (const ch of added) {
+          send('key.combo', { key: ch, modifiers: [...activeMods] });
         }
-        clearModifiers();
+        setActiveMods(new Set());
       } else {
-        send('key.type', { text: keyDef.key });
+        send('key.type', { text: added });
       }
-    },
-    [activeModifiers, send, markPressed, toggleModifier, clearModifiers],
-  );
+    }
+    lastTextRef.current = text;
+    setInputText(text);
+  }, [send, activeMods]);
 
-  const handleShortcut = useCallback(
-    (shortcut) => {
-      send('key.combo', { key: shortcut.key, modifiers: shortcut.modifiers });
-    },
-    [send],
-  );
+  const handleKeyPress = useCallback(({ nativeEvent }) => {
+    if (nativeEvent.key === 'Backspace') {
+      sendWithMods('Backspace');
+      lastTextRef.current = inputText.slice(0, -1);
+    } else if (nativeEvent.key === 'Enter') {
+      sendWithMods('Enter');
+      lastTextRef.current = inputText;
+    }
+  }, [sendWithMods, inputText]);
+
+  const toggleTyping = useCallback(() => {
+    setShowTyping(prev => {
+      if (!prev) {
+        setTimeout(() => inputRef.current?.focus(), 100);
+      } else {
+        inputRef.current?.blur();
+      }
+      return !prev;
+    });
+  }, []);
 
   return (
-    <View style={styles.container}>
-      {/* Shortcuts row */}
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      {/* Shortcuts */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={styles.shortcutsScroll}
-        contentContainerStyle={styles.shortcutsContent}
+        contentContainerStyle={styles.shortcutRow}
+        style={styles.shortcutScroll}
       >
-        {SHORTCUTS.map((sc) => (
+        {SHORTCUTS.map((sc, i) => (
           <TouchableOpacity
-            key={sc.label}
+            key={i}
             style={styles.shortcutBtn}
-            onPress={() => handleShortcut(sc)}
-            activeOpacity={0.65}
+            onPress={() => send('key.combo', { key: sc.key, modifiers: sc.mods })}
+            activeOpacity={0.7}
           >
-            <Text style={styles.shortcutLabel}>{sc.label}</Text>
+            <Text style={styles.shortcutText}>{sc.label}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
-      {/* Keyboard rows */}
-      <View style={styles.keyboard}>
-        {ROWS.map((row, rowIndex) => (
-          <View key={rowIndex} style={styles.row}>
-            {row.map((keyDef, keyIndex) => {
-              const pressId = `${rowIndex}-${keyIndex}`;
-              const isModifierActive =
-                keyDef.type === 'modifier' &&
-                activeModifiers.has(keyDef.key);
-              const isPressed = pressedKeys.has(pressId);
-
-              return (
-                <Pressable
-                  key={pressId}
-                  style={[
-                    styles.key,
-                    keyDef.flex ? { flex: keyDef.flex } : null,
-                    keyDef.type === 'special' && styles.keySpecial,
-                    keyDef.type === 'modifier' && styles.keyModifier,
-                    isModifierActive && styles.keyModifierActive,
-                    isPressed && styles.keyPressed,
-                  ]}
-                  onPress={() => handleKeyPress(keyDef, pressId)}
-                >
-                  <Text
-                    style={[
-                      styles.keyLabel,
-                      keyDef.type === 'special' && styles.keyLabelSpecial,
-                      isModifierActive && styles.keyLabelModifierActive,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {keyDef.key === 'space' ? '' : keyDef.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+      {/* Modifiers + Arrows */}
+      <View style={styles.modRow}>
+        {MODIFIERS.map(mod => (
+          <TouchableOpacity
+            key={mod}
+            style={[styles.modBtn, activeMods.has(mod) && styles.modBtnActive]}
+            onPress={() => toggleMod(mod)}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.modText, activeMods.has(mod) && styles.modTextActive]}>
+              {MOD_LABELS[mod]}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        <View style={styles.spacer} />
+        {ARROWS.map(a => (
+          <TouchableOpacity
+            key={a.key}
+            style={styles.arrowBtn}
+            onPress={() => sendWithMods(a.key)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.arrowText}>{a.label}</Text>
+          </TouchableOpacity>
         ))}
       </View>
-    </View>
+
+      {/* Special keys */}
+      <View style={styles.specialSection}>
+        {SPECIAL_ROWS.map((row, ri) => (
+          <ScrollView
+            key={ri}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.specialRow}
+          >
+            {row.map(sk => (
+              <TouchableOpacity
+                key={sk.key}
+                style={styles.specialBtn}
+                onPress={() => sendWithMods(sk.key)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.specialText}>{sk.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        ))}
+      </View>
+
+      {/* Empty space / fill */}
+      <View style={styles.fill} />
+
+      {/* Typing toggle + text area */}
+      <TouchableOpacity
+        style={[styles.typingToggle, showTyping && styles.typingToggleActive]}
+        onPress={toggleTyping}
+        activeOpacity={0.8}
+      >
+        <Text style={[styles.typingToggleText, showTyping && styles.typingToggleTextActive]}>
+          {showTyping ? '▼ Hide Keyboard' : '▲ Open Keyboard'}
+        </Text>
+      </TouchableOpacity>
+
+      {showTyping && (
+        <View style={styles.typingArea}>
+          <TextInput
+            ref={inputRef}
+            style={styles.textInput}
+            value={inputText}
+            onChangeText={handleTextChange}
+            onKeyPress={handleKeyPress}
+            placeholder="Start typing..."
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            autoCorrect={true}
+            autoComplete="off"
+            multiline
+            blurOnSubmit={false}
+            textAlignVertical="top"
+          />
+        </View>
+      )}
+    </KeyboardAvoidingView>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-
-const KEY_HEIGHT = 38;
-const KEY_MARGIN = 2;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgBase,
-    paddingBottom: 8,
   },
-
-  // Shortcuts bar
-  shortcutsScroll: {
-    maxHeight: 44,
+  shortcutScroll: {
+    maxHeight: 52,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.bgSurface,
+  },
+  shortcutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  shortcutBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.bgElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+  },
+  shortcutText: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  modRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: colors.bgSurface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  shortcutsContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    gap: 6,
-  },
-  shortcutBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    backgroundColor: colors.bgElevated,
-    borderRadius: 8,
+  modBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.bgInput,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 8,
   },
-  shortcutLabel: {
-    color: colors.accent,
+  modBtnActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accentDim,
+  },
+  modText: {
+    color: colors.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
-
-  // Keyboard
-  keyboard: {
-    flex: 1,
-    paddingHorizontal: 4,
-    paddingTop: 6,
-    gap: KEY_MARGIN * 2,
+  modTextActive: {
+    color: '#fff',
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: KEY_MARGIN,
-    marginBottom: KEY_MARGIN,
-  },
-
-  // Individual keys
-  key: {
+  spacer: {
     flex: 1,
-    height: KEY_HEIGHT,
-    backgroundColor: colors.bgElevated,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
+  },
+  arrowBtn: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 22,
-  },
-  keySpecial: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.bgElevated,
+    borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 8,
   },
-  keyModifier: {
-    backgroundColor: colors.bgSurface,
-    borderColor: colors.border,
-  },
-  keyModifierActive: {
-    backgroundColor: colors.accentGlow,
-    borderColor: colors.accent,
-  },
-  keyPressed: {
-    backgroundColor: colors.bgInput,
-    borderColor: colors.accentDim,
-  },
-
-  keyLabel: {
+  arrowText: {
     color: colors.textPrimary,
+    fontSize: 16,
+  },
+  specialSection: {
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    backgroundColor: colors.bgSurface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  specialRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  specialBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: colors.bgElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    minWidth: 44,
+    alignItems: 'center',
+  },
+  specialText: {
+    color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '500',
   },
-  keyLabelSpecial: {
-    color: colors.textSecondary,
-    fontSize: 11,
+  fill: {
+    flex: 1,
   },
-  keyLabelModifierActive: {
+  typingToggle: {
+    paddingVertical: 14,
+    backgroundColor: colors.bgSurface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    alignItems: 'center',
+  },
+  typingToggleActive: {
+    backgroundColor: colors.accentGlow,
+    borderTopColor: colors.accent,
+  },
+  typingToggleText: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  typingToggleTextActive: {
     color: colors.accent,
-    fontWeight: '700',
+  },
+  typingArea: {
+    height: 120,
+    padding: 10,
+    backgroundColor: colors.bgBase,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  textInput: {
+    flex: 1,
+    backgroundColor: colors.bgSurface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    padding: 12,
+    color: colors.textPrimary,
+    fontSize: 16,
+    lineHeight: 22,
   },
 });

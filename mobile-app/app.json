@@ -2,8 +2,8 @@
   "expo": {
     "name": "Mobile Mouse",
     "slug": "mobile-mouse",
-    "version": "0.1.0",
-    "orientation": "portrait",
+    "version": "0.2.8",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "newArchEnabled": false,
@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#111214"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"

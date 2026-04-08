@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ScreenOrientation from 'expo-screen-orientation';
 
 import colors from '../theme/colors';
 import { getSendFn } from '../services/sendRef';
@@ -220,21 +222,33 @@ function ShoulderButton({ label, keyName, side }) {
 // ---------------------------------------------------------------------------
 
 export default function GamepadScreen({ navigation }) {
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bgSurface} />
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={styles.backText}>{'‹ Back'}</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Gamepad</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+  useEffect(() => {
+    ScreenOrientation.unlockAsync();
+    return () => {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    };
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={isLandscape ? [] : undefined}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.bgSurface} hidden={isLandscape} />
+
+      {/* Header — hidden in landscape */}
+      {!isLandscape && (
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Text style={styles.backText}>{'‹ Back'}</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Gamepad</Text>
+          <View style={styles.headerSpacer} />
+        </View>
+      )}
 
       {/* Body */}
       <View style={styles.body}>

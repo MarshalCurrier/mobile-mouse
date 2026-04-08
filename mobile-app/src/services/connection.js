@@ -19,9 +19,13 @@ export default class Connection {
 
   // --- Private fields ---
   #url;
+  #host;
+  #port;
+  #useTLS;
   #ws = null;
   #state = STATE.DISCONNECTED;
   #destroyed = false;
+  #triedFallback = false;
 
   #reconnectTimer = null;
   #heartbeatTimer = null;
@@ -29,8 +33,10 @@ export default class Connection {
   #reconnectAttempts = 0;
 
   constructor(host, port, useTLS = false) {
-    const scheme = useTLS ? 'wss' : 'ws';
-    this.#url = `${scheme}://${host}:${port}/ws`;
+    this.#host = host;
+    this.#port = port;
+    this.#useTLS = useTLS;
+    this.#url = `${useTLS ? 'wss' : 'ws'}://${host}:${port}/ws`;
   }
 
   // ---------------------------------------------------------------------------
@@ -150,8 +156,17 @@ export default class Connection {
       );
     }
 
+    // If we never connected and haven't tried the other scheme, flip ws/wss
+    if (!wasConnected && !this.#triedFallback) {
+      this.#triedFallback = true;
+      const altScheme = this.#url.startsWith('wss') ? 'ws' : 'wss';
+      this.#url = `${altScheme}://${this.#host}:${this.#port}/ws`;
+      console.log(`[Connection] Trying fallback: ${this.#url}`);
+    }
+
     if (wasConnected) {
       this.#reconnectAttempts = 0;
+      this.#triedFallback = false; // reset for future reconnects
     }
 
     this.#scheduleReconnect();

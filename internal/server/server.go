@@ -19,7 +19,6 @@ import (
 	"time"
 
 	"github.com/MarshalCurrier/mobile-mouse/web"
-	"github.com/hashicorp/mdns"
 )
 
 type Config struct {
@@ -27,12 +26,13 @@ type Config struct {
 	UseTLS  bool
 	UseMDNS bool
 	Version string
+	URL     string
 }
 
 type Server struct {
 	config     Config
 	httpServer *http.Server
-	mdnsServer *mdns.Server
+	mdnsServer *MDNSServer
 }
 
 func New(cfg Config) (*Server, error) {
@@ -46,6 +46,7 @@ func New(cfg Config) (*Server, error) {
 	}
 	mux.Handle("/", http.FileServer(http.FS(staticFS)))
 	mux.HandleFunc("/ws", handleWebSocket(cfg.Version))
+	mux.HandleFunc("/qr", handleQRPage(cfg.URL, cfg.Version))
 
 	s.httpServer = &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.Port),
