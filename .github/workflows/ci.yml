@@ -45,11 +45,25 @@ jobs:
           mkdir -p dist
           GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/mobile-mouse-windows-amd64.exe .
 
-      - name: Check for APK in dist
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Android APK
         run: |
-          if [ ! -f dist/*.apk ]; then
-            echo "WARNING: No APK found in dist/. Upload one via GitHub Releases or commit to dist/."
-          fi
+          cd mobile-app
+          npm ci
+          npx expo prebuild --platform android --no-install --clean
+          cd android
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../../dist/mobile-mouse.apk
 
       - name: Tag version
         run: |
@@ -57,6 +71,9 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag ${{ steps.version.outputs.tag }}
           git push origin ${{ steps.version.outputs.tag }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
