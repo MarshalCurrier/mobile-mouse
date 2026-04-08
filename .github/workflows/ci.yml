@@ -103,7 +103,7 @@ jobs:
           chmod 600 ~/.ssh/k8s_deploy_key
           ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
 
-          git clone git@github.com:MarshalCurrier/k8s-manifests.git /tmp/k8s-manifests
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/k8s_deploy_key" git clone git@github.com:MarshalCurrier/k8s-manifests.git /tmp/k8s-manifests
           cd /tmp/k8s-manifests
 
           IMAGE_TAG="${{ steps.version.outputs.tag }}"
